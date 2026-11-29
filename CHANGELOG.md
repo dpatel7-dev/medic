@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- On Windows, opening a link or a file now always works, even when the path has spaces or an `&` in it. (medic's checkup itself is still for Macs, and says so.)
+
 ## 1.1.0
 - **Light or dark, set once for every app:** press **L** in pca (or `pca look light`, `pca look dark`, `pca look auto`). medic's window follows it.
 
