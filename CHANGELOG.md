@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1
+- Windows: the checkup reads everything again. One line of its PowerShell script had a comment run into the code, which stopped the whole script, so medic saw only what Node could tell it.
+
 ## 1.2.0
 - **medic works on Windows.** The same checkup and window, read from the places Task Manager and Settings use (no administrator): memory and the page file, which programs are working hardest (helpers added up), the battery's charge, health and cycles, free disk space, when it last really restarted, what starts by itself (with Task Manager's own on/off switches), and Wi-Fi and the internet. Quit closes a program like its close button does, so it can ask to save. The battery diary uses Task Scheduler.
 - `medic update` works on Windows too.

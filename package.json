@@ -1,6 +1,6 @@
 {
   "name": "medic",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A checkup for your Mac or Windows PC: why it's slow, hot or low on battery, in plain words, with safe fixes. Lotl the axolotl does the checking.",
   "bin": { "medic": "bin/medic.js" },
   "scripts": { "test": "node --test" },

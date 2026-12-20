@@ -224,6 +224,9 @@ test('Windows: the doctor talks about a PC, and its fixes are Windows ones', () 
   delete process.env.MEDIC_FIXTURES;
   process.env.MEDIC_WIN_SAMPLE = path.join(FIX, 'windows-sample.json');
   try {
+    // the one PowerShell call that gathers everything must run (a mistake in it stops the whole script)
+    const raw = require('../src/probe-win').gather({ deep: false });
+    assert.ok(raw && raw.os && Array.isArray(raw.procs) && raw.procs.length > 5, `PowerShell's checkup ran: ${raw ? Object.keys(raw).join(', ') : `it said nothing. ${require('../src/probe-win').gather.problem}`}`);
     const v = Probe.all({ deep: true });
     assert.equal(v.os, 'windows');
     const exam = Doctor.examine(v);
@@ -247,6 +250,9 @@ test('Windows, for real: a checkup of this PC, and a startup switch off and on',
   const { execFileSync } = require('child_process');
   const KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
   try {
+    // the one PowerShell call that gathers everything must run (a mistake in it stops the whole script)
+    const raw = require('../src/probe-win').gather({ deep: false });
+    assert.ok(raw && raw.os && Array.isArray(raw.procs) && raw.procs.length > 5, `PowerShell's checkup ran: ${raw ? Object.keys(raw).join(', ') : `it said nothing. ${require('../src/probe-win').gather.problem}`}`);
     const v = Probe.all({ deep: true });
     assert.ok(v.memory.total > GB, 'memory');
     assert.ok(v.disk && v.disk.total > GB && v.disk.free > 0, `the disk: ${JSON.stringify(v.disk)} from ${JSON.stringify((require('../src/probe-win').gather({ parts: 'disk' }) || {}).disk)}`);

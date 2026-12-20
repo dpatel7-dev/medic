@@ -74,8 +74,8 @@ foreach ($p in Get-Process) {
 $o.procs = $procs
 }
 
-# what starts by itself
-if ($parts -match 'all|startup') {: the Run keys and the Startup folders, and which are switched off (Task Manager's switch)
+# what starts by itself: the Run keys and the Startup folders, and which are switched off (Task Manager's switch)
+if ($parts -match 'all|startup') {
 $st = New-Object System.Collections.Generic.List[object]
 foreach ($k in @(@('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'you', 'Run'), @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'everyone', 'Run'), @('HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run', 'everyone', 'Run32'))) {
   $i = Get-Item -LiteralPath $k[0]
@@ -116,6 +116,7 @@ function gather({ deep = false, parts = 'all' } = {}) {
     const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded(script)],
       { encoding: 'utf8', timeout: deep ? 60000 : 30000, maxBuffer: 32 * 1024 * 1024, windowsHide: true });
     const text = String(r.stdout || '').trim();
+    gather.problem = text ? '' : String(r.stderr || (r.error && r.error.message) || '').trim().slice(0, 800); // (for medic doctor and the tests)
     return text ? JSON.parse(text.slice(text.indexOf('{'))) : null;
   } catch { return null; }
 }
