@@ -22,14 +22,16 @@ const amber = (s) => A.paint(s, { fg: '#f2c14e' });
 const red = (s) => A.paint(s, { fg: '#ff8a80' });
 const bold = (s) => A.paint(s, { bold: true });
 const MAC = process.platform === 'darwin';
+const WIN = process.platform === 'win32';
+const PCWORD = () => (require('./probe').WIN() ? 'PC' : 'Mac'); // (the tests' saved Mac samples count as a Mac)
 const SCRIPT = path.join(__dirname, '..', 'bin', 'medic.js');
 
 const HELP = `
-  medic: a checkup for your Mac. Why it's slow, hot or low on battery, in
-  plain words, with safe fixes (nothing that needs an administrator).
+  medic: a checkup for your Mac or Windows PC. Why it's slow, hot or low on
+  battery, in plain words, with safe fixes (nothing that needs an administrator).
 
   medic                  a quick checkup (type a number to fix something)
-  medic check            the full checkup (Apple's battery figures, Wi-Fi, the internet)
+  medic check            the full checkup (the battery's own figures, Wi-Fi, the internet)
   medic app              medic's window: everything, with fixes and the battery diary
   medic battery          the battery: health, charge cycles, temperature
   medic hogs             the apps using the most power and memory
@@ -111,17 +113,17 @@ function spotlightApp() {
 async function main(argv) {
   const [cmd, ...rest] = argv;
   if (!['uninstall', 'help', '--help', '-h', '--version', '-v', 'version', 'nudge', 'sample'].includes(cmd)) spotlightApp();
-  if (!MAC && !process.env.MEDIC_FIXTURES && !['help', '--help', '-h', '--version', '-v', 'version'].includes(cmd)) {
-    out('\n  medic checks Macs: it reads things only macOS has (the battery, heat, memory pressure).');
+  if (!MAC && !WIN && !process.env.MEDIC_FIXTURES && !process.env.MEDIC_WIN_SAMPLE && !['help', '--help', '-h', '--version', '-v', 'version'].includes(cmd)) {
+    out('\n  medic checks Macs and Windows PCs: it reads things only they have (the battery, memory, what starts by itself).');
     out(dim('  On this computer, try roomy for disk space instead.\n'));
     return;
   }
   switch (cmd) {
     case undefined: {
-      intro(['', `${pink('medic')} ${dim('v' + pkg.version)}`, '', 'A checkup for your Mac.', 'Why it\'s slow, hot or low on battery,', 'in plain words.', '', dim(`${Lotl.NAME} is having a look…`)]);
+      intro(['', `${pink('medic')} ${dim('v' + pkg.version)}`, '', `A checkup for your ${PCWORD()}.`, 'Why it\'s slow, hot or low on battery,', 'in plain words.', '', dim(`${Lotl.NAME} is having a look…`)]);
       const exam = Doctor.examine(Probe.all({ deep: false }));
       const fixes = show(exam);
-      out(dim('  The full checkup (Wi-Fi, Apple\'s battery figures): medic check · the window: medic app\n'));
+      out(dim(`  The full checkup (Wi-Fi, the battery's own figures): medic check · the window: medic app\n`));
       return offerFixes(fixes);
     }
     case 'check': case 'checkup': {
@@ -143,7 +145,7 @@ async function main(argv) {
     }
     case 'battery': {
       const b = Probe.battery({ deep: true });
-      if (!b.has) { out('\n  This Mac has no battery (it\'s a desktop).\n'); return; }
+      if (!b.has) { out(`\n  This ${PCWORD()} has no battery (it's a desktop).\n`); return; }
       out(`\n  ${pink('The battery')}\n`);
       out(`  Charge        ${bar(b.percent / 100)} ${b.percent}% ${dim(b.state + (b.minutesLeft ? `, about ${Math.floor(b.minutesLeft / 60)} h ${b.minutesLeft % 60} min left` : ''))}`);
       if (b.health != null) out(`  Health        ${bar(b.health / 100)} ${b.health}% ${dim('of what it held new')}`);
@@ -164,7 +166,7 @@ async function main(argv) {
       const total = Probe.memory().total;
       out(`\n  ${pink('Using the most memory')} ${dim('(of ' + size(total) + ')')}`);
       for (const a of mem) out(`  ${a.name.slice(0, 26).padEnd(27)}${bar(a.mem / total, 18)} ${size(a.mem).padStart(7)}`);
-      out(dim('\n  Quit one: medic quit "Google Chrome"\n'));
+      out(dim(Probe.WIN() ? `\n  Quit one: medic quit ${(apps.find((a) => !a.system) || { exe: 'chrome' }).exe}\n` : '\n  Quit one: medic quit "Google Chrome"\n'));
       return;
     }
     case 'quit': {
@@ -188,7 +190,7 @@ async function main(argv) {
       if (!list.length) out(dim('  Nothing extra. Nice.'));
       const first = list.findIndex((s) => s.mine && s.on);
       if (first >= 0) out(dim(`\n  Turn one off: medic startup off ${first + 1}   (and back on: medic startup on ${first + 1})`));
-      out(dim('  Apps you added yourself are in System Settings › General › Login Items.\n'));
+      out(dim(Probe.WIN() ? '  The same switches are in Task Manager › Startup apps.\n' : '  Apps you added yourself are in System Settings › General › Login Items.\n'));
       return;
     }
     case 'diary': {
@@ -224,9 +226,11 @@ function installUrl(kind) {
 }
 function update() {
   const { spawnSync } = require('child_process');
-  const url = installUrl('sh');
+  const url = installUrl(WIN ? 'ps1' : 'sh');
   out(`  Updating from ${url}`);
-  const r = spawnSync('sh', ['-c', `curl -fsSL "${url}" | sh`], { stdio: 'inherit' });
+  const r = WIN
+    ? spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `irm ${url} | iex`], { stdio: 'inherit' })
+    : spawnSync('sh', ['-c', `curl -fsSL "${url}" | sh`], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('The update did not finish. Your current version still works.');
 }
 async function uninstall() {

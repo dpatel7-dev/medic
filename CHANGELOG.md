@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+- **medic works on Windows.** The same checkup and window, read from the places Task Manager and Settings use (no administrator): memory and the page file, which programs are working hardest (helpers added up), the battery's charge, health and cycles, free disk space, when it last really restarted, what starts by itself (with Task Manager's own on/off switches), and Wi-Fi and the internet. Quit closes a program like its close button does, so it can ask to save. The battery diary uses Task Scheduler.
+- `medic update` works on Windows too.
+
 ## 1.1.1
 - On Windows, opening a link or a file now always works, even when the path has spaces or an `&` in it. (medic's checkup itself is still for Macs, and says so.)
 

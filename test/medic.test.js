@@ -14,6 +14,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'medic-test-'));
 process.env.MEDIC_FIXTURES = FIX;
 process.env.MEDIC_HOME = path.join(TMP, 'medic');
 process.env.HOME = path.join(TMP, 'home');
+process.env.USERPROFILE = process.env.HOME; // (Windows finds the home folder here)
 const AGENTS = path.join(process.env.HOME, 'Library', 'LaunchAgents');
 fs.mkdirSync(AGENTS, { recursive: true });
 const plist = (label, prog) => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${label}</string><key>ProgramArguments</key><array><string>${prog}</string></array></dict></plist>\n`;
@@ -190,4 +191,84 @@ test('the command line', () => {
   assert.match(run('startup').stdout, /startup off 1/);
   assert.match(run('startup', 'off', '2').stdout, /would turn off/);
   assert.match(run('quit', 'Spotify').stdout + run('quit', 'Spotify').stderr, /would quit Spotify/);
+});
+
+// ── Windows ──
+
+test('Windows: the vitals from a saved sample, in the same shapes as a Mac', () => {
+  const Win = require('../src/probe-win');
+  const j = JSON.parse(read('windows-sample.json'));
+  const b = Win.battery(j);
+  assert.deepEqual([b.has, b.percent, b.plugged, b.state, b.minutesLeft, b.health, b.cycles], [true, 63, false, 'discharging', 187, 77, 388]);
+  assert.deepEqual(Win.battery({}), { has: false, source: 'AC Power' });
+  assert.equal(Win.battery({ battery: { percent: 100, status: 2, runtime: 71582788 } }).minutesLeft, null, 'on the charger: no time left to give');
+  const m = Win.memory(j);
+  assert.equal(m.pressure, 'warning');
+  assert.ok(Math.abs(m.swap - 3120 * 1024 * 1024) < 1);
+  const apps = Win.apps(j);
+  const chrome = apps.find((a) => a.exe === 'chrome');
+  assert.deepEqual([chrome.name, chrome.procs, Math.round(chrome.cpu), chrome.system, chrome.window], ['Google Chrome', 3, 122, false, true]);
+  assert.equal(apps.find((a) => a.exe === 'explorer').system, true);
+  assert.equal(apps.find((a) => a.exe === 'MsMpEng').system, true);
+  const st = Win.startup(j);
+  assert.deepEqual(st.map((s) => [s.name, s.on, s.mine]), [['Discord', true, true], ['Spotify', false, true], ['SecurityHealth', true, false], ['OneNote', true, true]]);
+  assert.deepEqual(Win.parsePing(j.ping), { loss: 0, ms: 19 });
+  assert.deepEqual(Win.parsePing(''), { loss: 100, ms: null });
+  const w = Win.parseWlan(j.wlan);
+  assert.deepEqual([w.connected, w.quality, w.signal, w.rate, w.ssid], [true, 82, -59, 574, 'Patel-5G']);
+  assert.equal(Win.system(j).modelName, 'LENOVO IdeaPad 3 15ITL6');
+});
+
+test('Windows: the doctor talks about a PC, and its fixes are Windows ones', () => {
+  const saved = { ...process.env };
+  delete process.env.MEDIC_FIXTURES;
+  process.env.MEDIC_WIN_SAMPLE = path.join(FIX, 'windows-sample.json');
+  try {
+    const v = Probe.all({ deep: true });
+    assert.equal(v.os, 'windows');
+    const exam = Doctor.examine(v);
+    assert.match(exam.verdict, /your PC is short on memory/);
+    assert.doesNotMatch(JSON.stringify(exam), /\bMac\b|macOS|Apple menu/);
+    const mem = exam.findings.find((f) => f.id === 'memory');
+    assert.equal(mem.fix.arg, 'chrome', 'quits the program by its name');
+    assert.match(exam.findings.find((f) => f.id === 'restart').todo, /Start › Power › Restart/);
+    assert.equal(require('../src/fix').WIN_SETTINGS.battery, 'ms-settings:batterysaver');
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+  }
+});
+
+test('Windows, for real: a checkup of this PC, and a startup switch off and on', { skip: process.platform !== 'win32' && 'only on Windows' }, () => {
+  const saved = { ...process.env };
+  delete process.env.MEDIC_FIXTURES;
+  delete process.env.MEDIC_WIN_SAMPLE;
+  process.env.HOME = saved.HOME; process.env.USERPROFILE = require('os').userInfo().homedir;
+  const { execFileSync } = require('child_process');
+  const KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+  try {
+    const v = Probe.all({ deep: true });
+    assert.ok(v.memory.total > GB, 'memory');
+    assert.ok(v.disk && v.disk.total > GB && v.disk.free > 0, 'the disk');
+    assert.ok(v.apps.length > 5, 'what is running');
+    assert.ok(v.apps.some((a) => a.system), 'some of it is Windows');
+    assert.ok(v.boot < Date.now() && v.boot > Date.now() - 400 * 86400000, 'when it restarted');
+    assert.match(v.system.macos, /Windows/);
+    assert.ok(typeof v.network.loss === 'number');
+    assert.ok(Doctor.examine(v).verdict.length > 10);
+
+    execFileSync('reg.exe', ['add', KEY, '/v', 'medic-test', '/t', 'REG_SZ', '/d', 'C:\\Windows\\notepad.exe', '/f']);
+    let item = Probe.startup().find((s) => s.key === 'medic-test');
+    assert.ok(item && item.on && item.mine, 'it shows up, switched on');
+    const Fix = require('../src/fix');
+    assert.equal(Fix.startup(item.label, false).ok, true);
+    assert.equal(Probe.startup().find((s) => s.key === 'medic-test').on, false, 'switched off');
+    assert.equal(Fix.startup(item.label, true).ok, true);
+    assert.equal(Probe.startup().find((s) => s.key === 'medic-test').on, true, 'and on again');
+  } finally {
+    try { execFileSync('reg.exe', ['delete', KEY, '/v', 'medic-test', '/f'], { stdio: 'ignore' }); } catch { /* gone */ }
+    try { execFileSync('reg.exe', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run', '/v', 'medic-test', '/f'], { stdio: 'ignore' }); } catch { /* gone */ }
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+  }
 });

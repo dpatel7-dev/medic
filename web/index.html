@@ -20,7 +20,7 @@
     <button class="btn" id="again">Check again</button>
   </header>
 
-  <p class="verdict loading" id="verdict" aria-live="polite">Taking a look at your Mac…</p>
+  <p class="verdict loading" id="verdict" aria-live="polite">Taking a look…</p>
   <nav class="areas" id="areas" aria-label="How each part is doing"></nav>
 
   <ul class="findings" id="findings" aria-label="What medic found"></ul>
@@ -34,7 +34,7 @@
     <section class="card"><h3>Storage</h3><div id="storage"></div></section>
     <section class="card"><h3>Starts by itself <small id="startCount"></small></h3><div class="rows" id="startup"></div></section>
     <section class="card"><h3>Internet</h3><div id="net"><p class="empty">Checking after the quick look…</p></div></section>
-    <section class="card"><h3>This Mac</h3><div id="sys"></div></section>
+    <section class="card"><h3 data-pc="This {pc}">This computer</h3><div id="sys"></div></section>
     <section class="card"><h3>How it's been <small>one dot a day</small></h3><div id="history"></div></section>
 
     <section class="card diary">

@@ -11,6 +11,9 @@ const { spawnSync } = require('child_process');
 
 const MAC = process.platform === 'darwin';
 const LIKE_MAC = () => MAC || !!process.env.MEDIC_FIXTURES; // fixtures stand in for a Mac in the tests
+// Windows has its own readers (src/probe-win.js), in the same shapes. MEDIC_WIN_SAMPLE: a saved Windows sample (tests).
+const WIN = () => !process.env.MEDIC_FIXTURES && (process.platform === 'win32' || !!process.env.MEDIC_WIN_SAMPLE);
+const Win = () => require('./probe-win');
 function sh(cmd, args, timeout = 12000) {
   if (process.env.MEDIC_FIXTURES) { // tests: canned outputs instead of a Mac
     const f = path.join(process.env.MEDIC_FIXTURES, `${[cmd, ...args].join(' ').replace(/[^a-z0-9.-]+/gi, '_').slice(0, 80)}.txt`);
@@ -44,6 +47,8 @@ function parsePowerProfile(text) {
   return { condition: g(/Condition:\s*([^\n]+)/), maxCapacity: num(g(/Maximum Capacity:\s*([^\n]+)/)), cycles: num(g(/Cycle Count:\s*([^\n]+)/)), wattage: num(g(/Wattage \(W\):\s*([^\n]+)/)) };
 }
 function battery({ deep = false } = {}) {
+  if (WIN()) return Win().one.battery({ deep });
+
   const b = parseBatt(sh('pmset', ['-g', 'batt']));
   if (!b.has) return b;
   const io = parseIoreg(sh('ioreg', ['-rn', 'AppleSmartBattery']));
@@ -93,7 +98,7 @@ function appOf(cmd) {
 }
 function parsePs(text) {
   const rows = [];
-  for (const line of text.split('\n').slice(1)) {
+  for (const line of text.split(/\r?\n/).slice(1)) {
     const m = /^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(.+)$/.exec(line);
     if (m) rows.push({ pid: Number(m[1]), ppid: Number(m[2]), cpu: Number(m[3]), mem: Number(m[4]) * 1024, cmd: m[5].trim() });
   }
@@ -112,6 +117,8 @@ function groupApps(rows) {
   return [...by.values()].map((g) => ({ ...g, cpu: Math.round(g.cpu * 10) / 10 }));
 }
 function apps() {
+  if (WIN()) return Win().one.apps();
+
   const rows = parsePs(sh('ps', ['-Ao', 'pid,ppid,pcpu,rss,comm']));
   const me = process.pid;
   return groupApps(rows.filter((r) => r.pid !== me && !/\/medic\b|bin\/medic\.js/.test(r.cmd)));
@@ -129,6 +136,8 @@ function parseSwap(text) {
   return m ? Number(m[1]) * (m[2] === 'G' ? 1024 : 1) * 1024 * 1024 : 0;
 }
 function memory() {
+  if (WIN()) return Win().one.memory();
+
   const total = num(sh('sysctl', ['-n', 'hw.memsize'])) || os.totalmem();
   const vm = parseVmStat(sh('vm_stat', []));
   const level = num(sh('sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'])) || 1;
@@ -143,6 +152,8 @@ function parseDf(text) {
   return { total: Number(p[1]) * 1024, used: Number(p[2]) * 1024, free: Number(p[3]) * 1024 };
 }
 function disk() {
+  if (WIN()) return Win().one.disk();
+
   return parseDf(sh('df', ['-k', LIKE_MAC() ? '/System/Volumes/Data' : '/'])) || parseDf(sh('df', ['-k', '/']));
 }
 
@@ -172,6 +183,8 @@ function plistInfo(file) {
 }
 const OFF_DIR = () => path.join(process.env.MEDIC_HOME || path.join(os.homedir(), '.medic'), 'turned-off');
 function startup() {
+  if (WIN()) return Win().one.startup();
+
   const running = parseLaunchList(sh('launchctl', ['list']));
   const list = [];
   const dirs = [[path.join(os.homedir(), 'Library', 'LaunchAgents'), 'you'], ['/Library/LaunchAgents', 'everyone']];
@@ -247,10 +260,14 @@ function parseTopPower(text) {
   }
   return out;
 }
-function powerNow() { return parseTopPower(sh('top', ['-l', '2', '-s', '1', '-n', '8', '-o', 'power', '-stats', 'pid,command,power'], 15000)); }
+function powerNow() {
+  if (WIN()) return Win().powerNow();
+  return parseTopPower(sh('top', ['-l', '2', '-s', '1', '-n', '8', '-o', 'power', '-stats', 'pid,command,power'], 15000)); }
 
 /** Everything (deep: the slow ones too: Apple's battery figures and Wi-Fi). */
 function all({ deep = false } = {}) {
+  if (WIN()) return Win().all({ deep });
+
   const t0 = Date.now();
   const v = {
     at: Date.now(), mac: MAC || !!process.env.MEDIC_FIXTURES, system: system({ deep }), battery: battery({ deep }), awake: parseAssertions(sh('pmset', ['-g', 'assertions'])),
@@ -262,6 +279,6 @@ function all({ deep = false } = {}) {
 }
 
 module.exports = {
-  all, battery, apps, memory, disk, boot, startup, network, system, powerNow, appOf, friendly, OFF_DIR,
+  WIN, all, battery, apps, memory, disk, boot, startup, network, system, powerNow, appOf, friendly, OFF_DIR,
   parseBatt, parseIoreg, parsePowerProfile, parseAssertions, parseTherm, parsePs, groupApps, parseVmStat, parseSwap, parseDf, parseBoot, parseLaunchList, parseAirport, parsePing, parseTopPower, parseHardware, sh,
 };

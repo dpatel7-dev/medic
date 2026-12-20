@@ -1,11 +1,12 @@
 (function () {
   'use strict';
+  var PC = /Windows/.test(navigator.userAgent) ? 'PC' : 'Mac', OS = PC === 'PC' ? 'Windows' : 'macOS'; // (set properly from medic's findings)
   var C = JSON.parse(document.getElementById('config').textContent);
   var $ = function (id) { return document.getElementById(id); };
   var dark = matchMedia('(prefers-color-scheme: dark)');
   var st = { exam: null, deep: false, busy: false, hours: 24, hogBy: 'cpu', diary: null };
   var AREAS = [['memory', 'Memory'], ['heat', 'Heat'], ['storage', 'Storage'], ['energy', 'Energy'], ['battery', 'Battery'], ['system', 'Restarts'], ['network', 'Internet'], ['startup', 'Startup']];
-  var KEEP = /^(Finder|Dock|SystemUIServer|WindowServer|loginwindow|Control Center|Spotlight|NotificationCenter|kernel_task|launchd|medic|node|Terminal|iTerm2)$/;
+  var KEEP = /^(Finder|Dock|SystemUIServer|WindowServer|loginwindow|Control Center|Spotlight|NotificationCenter|kernel_task|launchd|medic|node|Terminal|iTerm2|explorer|Windows Explorer|dwm|Desktop Window Manager|WindowsTerminal|Windows Terminal|OpenConsole|powershell|Windows PowerShell|pwsh|cmd|Windows Command Processor|conhost|Console Window Host)$/i;
   var GB = Math.pow(1024, 3);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -80,7 +81,7 @@
 
   // ── the details ──
   function showBattery(b) {
-    if (!b || !b.has) { $('battery').innerHTML = '<p class="empty">This Mac has no battery: it runs on the charger.</p>'; $('battWhen').textContent = ''; return; }
+    if (!b || !b.has) { $('battery').innerHTML = '<p class="empty">This ' + PC + ' has no battery: it runs on the charger.</p>'; $('battWhen').textContent = ''; return; }
     $('battWhen').textContent = b.plugged ? 'plugged in' : 'on battery';
     var state = /charg(ed|ing)|finishing/i.test(b.state) ? b.state.replace(/^\w/, function (c) { return c.toUpperCase(); }) : b.plugged ? 'Not charging' : 'Running on battery';
     var left = b.minutesLeft != null ? (b.plugged ? ', full in ' : ', about ') + hm(b.minutesLeft) + (b.plugged ? '' : ' left') : '';
@@ -89,7 +90,7 @@
     if (b.health != null) h += stat('Health', b.health + '%', meter(b.health, b.health < 80 ? 'bad' : b.health < 88 ? 'warn' : ''));
     if (b.cycles != null) h += stat('Charge cycles', b.cycles.toLocaleString(), '<span class="lock">' + (b.cycles < 300 ? 'young' : b.cycles < 800 ? 'well used' : 'a lot') + '</span>');
     if (b.tempC != null) h += stat('Temperature', Math.round(b.tempC) + ' °C', '<span class="lock">' + (b.tempC >= 40 ? 'warm' : 'cool') + '</span>');
-    if (b.condition) h += stat('macOS says', esc(b.condition), '<span></span>');
+    if (b.condition) h += stat(OS + ' says', esc(b.condition), '<span></span>');
     if (b.charger) h += stat('Charger', b.charger + ' W', '<span></span>');
     if (b.fullMah && b.designMah) h += stat('Holds', b.fullMah.toLocaleString() + ' mAh', '<span class="lock">of ' + b.designMah.toLocaleString() + ' new</span>');
     $('battery').innerHTML = h;
@@ -108,9 +109,9 @@
     var seg = '<div style="margin:-4px 0 8px"><span class="seg" role="group" aria-label="Sort by"><button data-by="cpu" aria-pressed="' + (st.hogBy === 'cpu') + '">Processor</button><button data-by="mem" aria-pressed="' + (st.hogBy === 'mem') + '">Memory</button></span></div>';
     $('hogs').innerHTML = seg + (list.length ? list.map(function (a) {
       var safe = !a.system && !KEEP.test(a.name);
-      return '<div class="row"><span class="nm" title="' + esc(a.name) + '">' + esc(a.name) + (a.procs > 1 ? ' <small>' + a.procs + ' parts</small>' : '') + (a.system ? ' <small>macOS</small>' : '') + '</span>' +
+      return '<div class="row"><span class="nm" title="' + esc(a.name) + '">' + esc(a.name) + (a.procs > 1 ? ' <small>' + a.procs + ' parts</small>' : '') + (a.system ? ' <small>' + OS + '</small>' : '') + '</span>' +
         '<span class="v">' + gb(a.mem) + '</span><span class="v">' + Math.round(a.cpu) + '%</span>' +
-        '<button class="x" data-quit="' + esc(a.name) + '"' + (safe ? '' : ' disabled') + ' title="Quit ' + esc(a.name) + '">Quit</button></div>';
+        '<button class="x" data-quit="' + esc(a.exe || a.name) + '" data-label="' + esc(a.name) + '"' + (safe ? '' : ' disabled') + ' title="Quit ' + esc(a.name) + '">Quit</button></div>';
     }).join('') : '<p class="empty">Nothing is working hard.</p>');
   }
   function showStorage(d) {
@@ -129,7 +130,7 @@
       return '<div class="row s"><span class="nm" title="' + esc(s.label) + '">' + esc(s.name) + ' <small>' + (s.mine ? 'yours' : 'everyone') + '</small></span>' +
         '<span class="v">' + (s.running ? 'running' : isOn ? 'waiting' : 'off') + '</span>' +
         '<input type="checkbox" class="toggle" data-label="' + esc(s.label) + '" data-name="' + esc(s.name) + '"' + (isOn ? ' checked' : '') + (s.mine ? '' : ' disabled') + ' aria-label="' + esc(s.name) + ' starts by itself"' + (s.mine ? '' : ' title="Set up for everyone on this Mac, so only an administrator can change it."') + '></div>';
-    }).join('') : '<p class="empty">Nothing starts by itself apart from macOS. Nice and tidy.</p>';
+    }).join('') : '<p class="empty">Nothing starts by itself apart from ' + OS + '. Nice and tidy.</p>';
   }
   function showNet(n, v) {
     if (!n) { $('net').innerHTML = '<p class="empty">' + (st.busy ? 'Checking…' : 'Press Check again to test the connection.') + '</p>'; return; }
@@ -139,7 +140,7 @@
     if (n.signal != null) {
       var bars = n.signal > -55 ? 4 : n.signal > -65 ? 3 : n.signal > -75 ? 2 : 1;
       h += stat('Wi-Fi signal', n.signal + ' dBm', '<span class="bars" aria-label="' + bars + ' of 4 bars">' + [1, 2, 3, 4].map(function (i) { return '<i class="' + (i <= bars ? 'on' : '') + '" style="height:' + (i * 25) + '%"></i>'; }).join('') + '</span>');
-      if (n.rate) h += stat('Wi-Fi speed', n.rate + ' Mbps', '<span class="lock">between your Mac and the router</span>');
+      if (n.rate) h += stat('Wi-Fi speed', n.rate + ' Mbps', '<span class="lock">between your ' + PC + ' and the router</span>');
       if (n.channel) h += stat('Channel', esc(String(n.channel).split(' ')[0]), '<span class="lock">' + (/[56]\s?GHz/i.test(n.channel) ? '5 GHz: faster, shorter reach' : /2(\.4)?\s?GHz/i.test(n.channel) ? '2.4 GHz: slower, longer reach' : '') + '</span>');
     } else if (n.connected === false) h += '<p class="empty">Not on Wi-Fi (or medic couldn\'t see it).</p>';
     if (v && v.slowAt) h += '<p class="empty" style="font-size:12px">Checked at ' + when(v.slowAt) + '.</p>';
@@ -149,7 +150,7 @@
     var s = v.system || {}, d = v.boot ? Math.floor((Date.now() - v.boot) / 86400000) : null;
     $('mac').textContent = [s.name, s.modelName ? s.modelName + (/^Apple (M\d.*)$/.test(s.chip) ? ' (' + s.chip.replace(/^Apple /, '') + ')' : '') : s.model].filter(Boolean).join(', ') + (s.macos ? ' on macOS ' + s.macos : '');
     $('sys').innerHTML = stat('Name', esc(s.name || '?')) + stat('Model', esc(s.modelName || s.model || '?'), s.modelName && s.model ? '<span class="lock">' + esc(s.model) + '</span>' : '') + stat('Chip', esc(s.chip || '?'), '<span class="lock">' + (s.cores ? s.cores + ' cores' : '') + '</span>') +
-      stat('macOS', esc(s.macos || '?')) + (d != null ? stat('Restarted', d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago') : '');
+      stat(OS, esc(s.macos || '?')) + (d != null ? stat('Restarted', d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago') : '');
   }
   function showHistory(list) {
     if (!list || list.length < 2) { $('history').innerHTML = '<p class="empty">Each day medic does a full checkup, it keeps a note of the main figures. Come back another day to see how things change.</p>'; return; }
@@ -171,7 +172,7 @@
     $('diaryOn').checked = !!d.on;
     var S = d.samples || [];
     if (S.length < 2) {
-      $('chart').innerHTML = '<p class="empty">' + (d.on ? 'The diary is on. The first notes are in; use your Mac on battery for an hour or so and come back to see what drains it.' : 'Turn on the diary and medic takes a note every five minutes: the charge, and which apps use the most power while you\'re unplugged. After a few hours on battery it can tell you what\'s draining it.') + '</p>';
+      $('chart').innerHTML = '<p class="empty">' + (d.on ? 'The diary is on. The first notes are in; use your ' + PC + ' on battery for an hour or so and come back to see what drains it.' : 'Turn on the diary and medic takes a note every five minutes: the charge, and which apps use the most power while you\'re unplugged. After a few hours on battery it can tell you what\'s draining it.') + '</p>';
       $('diarySum').innerHTML = '';
       return;
     }
@@ -204,6 +205,9 @@
 
   // ── checking ──
   function render(x) {
+    PC = x && x.vitals && x.vitals.os === 'windows' ? 'PC' : 'Mac';
+    OS = PC === 'PC' ? 'Windows' : 'macOS';
+    document.querySelectorAll('[data-pc]').forEach(function (el) { el.textContent = el.dataset.pc.replace('{pc}', PC); });
     st.exam = x;
     var v = x.vitals;
     showVerdict(x);
@@ -251,8 +255,8 @@
     var by = e.target.closest('button[data-by]');
     if (by) { st.hogBy = by.dataset.by; if (st.exam) showHogs(st.exam.vitals.apps); return; }
     var q = e.target.closest('button[data-quit]'); if (!q) return;
-    var name = q.dataset.quit;
-    doFix({ label: 'Quit ' + name, action: 'quit', arg: name, ask: 'Quit ' + name + '? If anything isn\'t saved in it, it will ask you first.' });
+    var name = q.dataset.label || q.dataset.quit;
+    doFix({ label: 'Quit ' + name, action: 'quit', arg: q.dataset.quit, ask: 'Quit ' + name + '? If anything isn\'t saved in it, it will ask you first.' });
   });
   $('storage').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-fx]'); if (!b) return;

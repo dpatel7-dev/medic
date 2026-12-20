@@ -3,13 +3,13 @@
 ```
   [Lotl]  medic  v1.0.0
 
-          A checkup for your Mac.
+          A checkup for your Mac or PC.
           Why it's slow, hot or low on battery,
           in plain words.
 ```
 
-**medic tells you why your Mac is slow, hot or running out of battery, in plain words, and fixes
-what it safely can.** No charts you have to decode: "Your Mac is short on memory. Chrome is using
+**medic tells you why your Mac or Windows PC is slow, hot or running out of battery, in plain words,
+and fixes what it safely can.** No charts you have to decode: "Your Mac is short on memory. Chrome is using
 3.4 GB of it." and a button that quits Chrome (it asks you to save first).
 
 Lotl the axolotl does the checking. Axolotls are famous for healing themselves.
@@ -22,6 +22,12 @@ With [pca](https://github.com/dpatel7-dev/Project-CLI-Access): open pca, pick **
 
 ```sh
 curl -fsSL https://djp7.pythonanywhere.com/medic/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/dpatel7-dev/medic/main/install.ps1 | iex
 ```
 
 ## Using it
@@ -71,6 +77,25 @@ that rate, and what's draining it. The notes stay in `~/.medic/diary.jsonl` for 
 
 medic only reads things any user can read, and its fixes only touch your own things, so it works
 on a managed Mac without an administrator. It never changes the Mac's settings.
+
+## On Windows
+
+The same checkup, read from the places Task Manager and Settings use, with no administrator:
+
+| | On Windows |
+| --- | --- |
+| Memory | how much is free, and how much the disk is standing in for it (the page file) |
+| Working hard | each program's share of the processor, its helpers added up (Chrome and all its parts) |
+| Battery | charge, time left, health (what it holds now against new) and charge cycles, from Windows' own battery report |
+| Disk | free space on the system drive |
+| Restarted | when Windows last really restarted (on Windows, Shut down doesn't count: only Restart starts fresh) |
+| Starts by itself | the same list and switches as Task Manager › Startup apps (yours can be switched; ones set up for everyone need an administrator) |
+| Wi-Fi and the internet | signal strength and how quickly the internet answers |
+
+**Quit** closes a program the way its close button does, so it can ask you to save first. Programs
+without a window can only be stopped by force, and medic leaves that to you (Task Manager). The battery
+diary takes its notes with Task Scheduler, just for you. Windows doesn't say how much power each program
+uses, so on Windows the diary notes which programs used the processor most while on battery.
 
 ## Uninstall
 

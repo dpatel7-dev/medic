@@ -1,0 +1,31 @@
+{"os":{"caption":"Microsoft Windows 11 Home","version":"10.0.22631","totalKB":8226412,"freeKB":512000,"commitLimitKB":12420716,"commitFreeKB":1100000,"boot":"2026-11-30T08:12:44.0000000Z"},
+ "pc":{"maker":"LENOVO","model":"IdeaPad 3 15ITL6","cpu":"11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz","cores":8,"name":"DHRUV-LAPTOP","type":2},
+ "battery":{"percent":63,"status":1,"runtime":187,"plugged":false,"charging":false,"design":45000,"full":34650,"cycles":388},
+ "disk":{"drive":"C:","total":255108198400,"free":9878097920},
+ "pagefileMB":3120,
+ "procs":[
+  {"pid":4,"name":"System","desc":"","path":"","cpu":1.2,"mem":143360,"win":false},
+  {"pid":1012,"name":"svchost","desc":"","path":"","cpu":0.4,"mem":30000000,"win":false},
+  {"pid":5124,"name":"explorer","desc":"Windows Explorer","path":"C:\\Windows\\explorer.exe","cpu":0.8,"mem":180000000,"win":true},
+  {"pid":7712,"name":"chrome","desc":"Google Chrome","path":"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe","cpu":61.5,"mem":900000000,"win":true},
+  {"pid":7720,"name":"chrome","desc":"Google Chrome","path":"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe","cpu":48.0,"mem":1200000000,"win":false},
+  {"pid":7731,"name":"chrome","desc":"Google Chrome","path":"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe","cpu":12.5,"mem":800000000,"win":false},
+  {"pid":8800,"name":"RobloxPlayerBeta","desc":"Roblox","path":"C:\\Users\\dhruv\\AppData\\Local\\Roblox\\Versions\\version-x\\RobloxPlayerBeta.exe","cpu":35.0,"mem":1500000000,"win":true},
+  {"pid":9100,"name":"Discord","desc":"Discord","path":"C:\\Users\\dhruv\\AppData\\Local\\Discord\\app-1.0.9\\Discord.exe","cpu":2.1,"mem":400000000,"win":true},
+  {"pid":9300,"name":"MsMpEng","desc":"","path":"","cpu":8.0,"mem":250000000,"win":false},
+  {"pid":9400,"name":"Spotify","desc":"Spotify","path":"C:\\Users\\dhruv\\AppData\\Roaming\\Spotify\\Spotify.exe","cpu":1.0,"mem":300000000,"win":false}
+ ],
+ "startup":[
+  {"name":"Discord","cmd":"C:\\Users\\dhruv\\AppData\\Local\\Discord\\Update.exe --processStart Discord.exe","who":"you","kind":"Run"},
+  {"name":"Spotify","cmd":"\"C:\\Users\\dhruv\\AppData\\Roaming\\Spotify\\Spotify.exe\" --autostart --minimized","who":"you","kind":"Run"},
+  {"name":"SecurityHealth","cmd":"%windir%\\system32\\SecurityHealthSystray.exe","who":"everyone","kind":"Run"},
+  {"name":"OneNote.lnk","cmd":"C:\\Users\\dhruv\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\OneNote.lnk","who":"you","kind":"StartupFolder"}
+ ],
+ "approved":[
+  {"hive":"HKCU","kind":"Run","name":"Spotify","flag":3},
+  {"hive":"HKCU","kind":"Run","name":"Discord","flag":2},
+  {"hive":"HKLM","kind":"Run","name":"SecurityHealth","flag":6}
+ ],
+ "ping":"\r\nPinging 1.1.1.1 with 32 bytes of data:\r\nReply from 1.1.1.1: bytes=32 time=18ms TTL=57\r\nReply from 1.1.1.1: bytes=32 time=21ms TTL=57\r\nReply from 1.1.1.1: bytes=32 time=19ms TTL=57\r\n\r\nPing statistics for 1.1.1.1:\r\n    Packets: Sent = 3, Received = 3, Lost = 0 (0% loss),\r\nApproximate round trip times in milli-seconds:\r\n    Minimum = 18ms, Maximum = 21ms, Average = 19ms\r\n",
+ "wlan":"\r\nThere is 1 interface on the system:\r\n\r\n    Name                   : Wi-Fi\r\n    State                  : connected\r\n    SSID                   : Patel-5G\r\n    Radio type             : 802.11ax\r\n    Receive rate (Mbps)    : 573.5\r\n    Transmit rate (Mbps)   : 573.5\r\n    Signal                 : 82%\r\n"
+}
