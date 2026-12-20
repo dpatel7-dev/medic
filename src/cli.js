@@ -241,10 +241,17 @@ async function uninstall() {
   try { launcher = fs.readFileSync(path.join(root, 'launcher'), 'utf8').trim(); } catch { /* not from the installer */ }
   const off = Probe.OFF_DIR();
   if (fs.existsSync(off) && fs.readdirSync(off).length) out(dim(`  (Things you turned off are kept in ${off}, in case you want them back.)`));
-  else fs.rmSync(root, { recursive: true, force: true });
-  fs.rmSync(path.join(root, 'app'), { recursive: true, force: true });
+  else gone(root);
+  gone(path.join(root, 'app'));
   if (launcher && /medic(\.cmd)?$/.test(launcher)) fs.rmSync(launcher, { force: true });
   out('  medic is uninstalled from this computer.');
 }
 
+
+/** Delete a folder. Windows won't delete a program while it runs (this app's own node.exe, when it has
+ *  one): whatever is left goes a moment after it has finished. */
+function gone(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch (e) { if (process.platform !== 'win32') throw e; }
+  require('child_process').spawn('cmd', ['/d', '/c', `ping -n 3 127.0.0.1 >nul & rmdir /s /q "${dir}"`], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+}
 module.exports = { main, HELP };

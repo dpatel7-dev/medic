@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Windows: uninstalling finishes even when it has its own copy of Node (Windows won't delete a program while it runs, so the last of it goes a moment after).
+
 ## 1.2.1
 - Windows: the checkup reads everything again. One line of its PowerShell script had a comment run into the code, which stopped the whole script, so medic saw only what Node could tell it.
 
