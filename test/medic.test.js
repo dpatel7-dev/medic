@@ -249,7 +249,7 @@ test('Windows, for real: a checkup of this PC, and a startup switch off and on',
   try {
     const v = Probe.all({ deep: true });
     assert.ok(v.memory.total > GB, 'memory');
-    assert.ok(v.disk && v.disk.total > GB && v.disk.free > 0, 'the disk');
+    assert.ok(v.disk && v.disk.total > GB && v.disk.free > 0, `the disk: ${JSON.stringify(v.disk)} from ${JSON.stringify((require('../src/probe-win').gather({ parts: 'disk' }) || {}).disk)}`);
     assert.ok(v.apps.length > 5, 'what is running');
     assert.ok(v.apps.some((a) => a.system), 'some of it is Windows');
     assert.ok(v.boot < Date.now() && v.boot > Date.now() - 400 * 86400000, 'when it restarted');

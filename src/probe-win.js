@@ -184,7 +184,12 @@ function apps(j) {
 
 function disk(j) {
   const d = j && j.disk;
-  return d && d.total ? { total: d.total, used: d.total - d.free, free: d.free } : null;
+  if (d && d.total) return { total: d.total, used: d.total - d.free, free: d.free };
+  try { // Node can ask the drive itself too
+    const f = fs.statfsSync((process.env.SystemDrive || 'C:') + '\\');
+    const total = f.blocks * f.bsize, free = f.bavail * f.bsize;
+    return total ? { total, used: total - free, free } : null;
+  } catch { return null; }
 }
 
 function boot(j) {
